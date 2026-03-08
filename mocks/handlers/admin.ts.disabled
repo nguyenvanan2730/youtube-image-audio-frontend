@@ -1,0 +1,542 @@
+/**
+ * Mock handlers for admin API endpoints.
+ * Provides comprehensive mock data for testing admin UI without backend.
+ */
+
+import { http, HttpResponse } from "msw";
+
+const API_BASE = "http://localhost:8000";
+
+// Mock data matching database seeding
+const mockUsers = [
+  {
+    id: 1,
+    username: "admin",
+    email: "admin@example.com",
+    full_name: "Admin User",
+    is_active: true,
+    is_superadmin: true,
+    created_at: "2026-01-27T10:00:00Z",
+    channel_count: 2,
+  },
+  {
+    id: 2,
+    username: "alice_editor",
+    email: "alice@example.com",
+    full_name: "Alice Editor",
+    is_active: true,
+    is_superadmin: false,
+    created_at: "2026-01-27T10:01:00Z",
+    channel_count: 1,
+  },
+  {
+    id: 3,
+    username: "bob_admin",
+    email: "bob@example.com",
+    full_name: "Bob Admin",
+    is_active: true,
+    is_superadmin: false,
+    created_at: "2026-01-27T10:02:00Z",
+    channel_count: 1,
+  },
+  {
+    id: 4,
+    username: "charlie_viewer",
+    email: "charlie@example.com",
+    full_name: "Charlie Viewer",
+    is_active: true,
+    is_superadmin: false,
+    created_at: "2026-01-27T10:03:00Z",
+    channel_count: 2,
+  },
+  {
+    id: 5,
+    username: "diana_inactive",
+    email: "diana@example.com",
+    full_name: "Diana Inactive",
+    is_active: false,
+    is_superadmin: false,
+    created_at: "2026-01-27T10:04:00Z",
+    channel_count: 0,
+  },
+];
+
+const mockChannels = [
+  {
+    id: 1,
+    name: "Tech Tips Daily",
+    name_en: "Tech Tips Daily",
+    description: "Daily technology tips and tutorials",
+    language: "en",
+    target_audience: "Tech Enthusiasts",
+    content_type: "Technology",
+    is_active: true,
+    created_at: "2026-01-27T09:00:00Z",
+  },
+  {
+    id: 2,
+    name: "Creative Design Hub",
+    name_en: "Creative Design Hub",
+    description: "Design tutorials and inspiration",
+    language: "en",
+    target_audience: "Designers",
+    content_type: "Design",
+    is_active: true,
+    created_at: "2026-01-27T09:15:00Z",
+  },
+  {
+    id: 3,
+    name: "Business Growth Academy",
+    name_en: "Business Growth Academy",
+    description: "Business strategies and growth tips",
+    language: "en",
+    target_audience: "Entrepreneurs",
+    content_type: "Business",
+    is_active: false,
+    created_at: "2026-01-27T09:30:00Z",
+  },
+];
+
+const mockProjects = [
+  {
+    id: 1,
+    channel_id: 1,
+    channel_name: "Tech Tips Daily",
+    title: "10 Python Tips for Faster Code",
+    description: "Learn quick Python optimization techniques",
+    status: "ready",
+    progress: 100,
+    source_language: "en",
+    scene_count: 12,
+    created_at: "2026-01-26T10:00:00Z",
+  },
+  {
+    id: 2,
+    channel_id: 1,
+    channel_name: "Tech Tips Daily",
+    title: "Getting Started with AI",
+    description: "Introduction to artificial intelligence",
+    status: "in_progress",
+    progress: 65,
+    source_language: "en",
+    scene_count: 8,
+    created_at: "2026-01-26T11:00:00Z",
+  },
+  {
+    id: 3,
+    channel_id: 1,
+    channel_name: "Tech Tips Daily",
+    title: "Web Development 2024",
+    description: "Latest web technologies",
+    status: "draft",
+    progress: 30,
+    source_language: "en",
+    scene_count: 5,
+    created_at: "2026-01-26T12:00:00Z",
+  },
+  {
+    id: 4,
+    channel_id: 2,
+    channel_name: "Creative Design Hub",
+    title: "Logo Design Fundamentals",
+    description: "Master logo design principles",
+    status: "ready",
+    progress: 100,
+    source_language: "en",
+    scene_count: 10,
+    created_at: "2026-01-26T13:00:00Z",
+  },
+  {
+    id: 5,
+    channel_id: 2,
+    channel_name: "Creative Design Hub",
+    title: "UI/UX Design Process",
+    description: "Complete UX design workflow",
+    status: "in_progress",
+    progress: 45,
+    source_language: "en",
+    scene_count: 6,
+    created_at: "2026-01-26T14:00:00Z",
+  },
+];
+
+const mockUserChannels = [
+  {
+    id: 1,
+    user_id: 1,
+    username: "admin",
+    user_email: "admin@example.com",
+    channel_id: 1,
+    channel_name: "Tech Tips Daily",
+    role: "admin",
+    created_at: "2026-01-27T09:00:00Z",
+  },
+  {
+    id: 2,
+    user_id: 1,
+    username: "admin",
+    user_email: "admin@example.com",
+    channel_id: 2,
+    channel_name: "Creative Design Hub",
+    role: "admin",
+    created_at: "2026-01-27T09:15:00Z",
+  },
+  {
+    id: 3,
+    user_id: 2,
+    username: "alice_editor",
+    user_email: "alice@example.com",
+    channel_id: 1,
+    channel_name: "Tech Tips Daily",
+    role: "editor",
+    created_at: "2026-01-27T09:30:00Z",
+  },
+  {
+    id: 4,
+    user_id: 3,
+    username: "bob_admin",
+    user_email: "bob@example.com",
+    channel_id: 2,
+    channel_name: "Creative Design Hub",
+    role: "admin",
+    created_at: "2026-01-27T09:45:00Z",
+  },
+  {
+    id: 5,
+    user_id: 4,
+    username: "charlie_viewer",
+    user_email: "charlie@example.com",
+    channel_id: 1,
+    channel_name: "Tech Tips Daily",
+    role: "viewer",
+    created_at: "2026-01-27T10:00:00Z",
+  },
+  {
+    id: 6,
+    user_id: 4,
+    username: "charlie_viewer",
+    user_email: "charlie@example.com",
+    channel_id: 2,
+    channel_name: "Creative Design Hub",
+    role: "editor",
+    created_at: "2026-01-27T10:15:00Z",
+  },
+];
+
+const mockSystemConfig = {
+  config_imagen: {
+    provider: "gemini",
+    gemini: {
+      model: "gemini-3-pro-image-preview",
+      api_key_env: "GOOGLE_API_KEY",
+      rate_limit_delay: 5.0,
+    },
+    aspect_ratio: "16:9",
+    number_of_images: 1,
+    safety_filter_level: "block_few",
+    person_generation: "allow_all",
+    output_resolution: "1K",
+    enhance_prompt: false,
+    use_index_as_seed: false,
+    seed_base: 2000,
+  },
+  config_tts: {
+    provider: "elevenlabs",
+    voice_id: "21m00Tcm4TlvDq8ikWAM",
+    model_id: "eleven_v3",
+    stability: 0.5,
+    similarity_boost: 0.5,
+    style: 0.75,
+    output_format: "mp3_44100_128",
+    language_code: "en-US",
+  },
+  config_llm: {
+    provider: "gemini",
+    model: "gemini-2.0-flash",
+    temperature: 0.7,
+    max_tokens: 2000,
+    top_p: 1.0,
+    top_k: 40,
+  },
+  config_subtitle: {
+    provider: "google_cloud",
+    language: "en",
+    font_size: 24,
+    font_color: "white",
+    background_color: "black",
+    position: "bottom",
+    fade_in_duration: 0.5,
+    fade_out_duration: 0.5,
+  },
+  config_pipeline: {
+    enable_image_generation: true,
+    enable_voice_generation: true,
+    enable_subtitle_generation: true,
+    enable_video_generation: true,
+    parallel_processing: true,
+    max_workers: 4,
+    retry_attempts: 3,
+    retry_delay: 5,
+  },
+  config_video: {
+    fps: 30,
+    duration_per_scene: 5,
+    transition_type: "fade",
+    resolution: "1080p",
+    background_volume: 0.3,
+    output_format: "MP4",
+  },
+};
+
+const mockProviderOptions = {
+  imagen: {
+    providers: {
+      gemini: {
+        label: "Google Gemini",
+        models: ["gemini-3-pro-image-preview", "gemini-3-flash-image"],
+      },
+      imagen: {
+        label: "Google Imagen",
+        models: ["imagen-3.0-fast", "imagen-3.0-quality"],
+      },
+    },
+    aspect_ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"],
+    safety_filter_levels: ["block_none", "block_few", "block_some", "block_most"],
+    person_generation: ["allow_all", "allow_adult", "block_all"],
+    output_resolutions: ["1K", "2K", "4K"],
+  },
+  tts: {
+    providers: {
+      elevenlabs: {
+        label: "ElevenLabs",
+        models: [
+          "eleven_v3",
+          "eleven_turbo_v2_5",
+          "eleven_multilingual_v2",
+        ],
+      },
+      google_cloud: {
+        label: "Google Cloud TTS",
+        models: ["neural2", "standard"],
+      },
+      minimax: {
+        label: "MiniMax",
+        models: ["speech-01-240930"],
+      },
+    },
+  },
+  llm: {
+    providers: {
+      gemini: {
+        label: "Google Gemini",
+        models: [
+          "gemini-2.0-flash",
+          "gemini-2.0-pro",
+          "gemini-1.5-pro",
+          "gemini-1.5-flash",
+        ],
+      },
+      openai: {
+        label: "OpenAI",
+        models: ["gpt-4o", "gpt-4-turbo", "gpt-4", "gpt-3.5-turbo"],
+      },
+      deepseek: {
+        label: "DeepSeek",
+        models: ["deepseek-chat", "deepseek-coder"],
+      },
+    },
+  },
+};
+
+export const adminHandlers = [
+  // Admin Users - List
+  http.get(`${API_BASE}/api/admin/users`, ({ request }) => {
+    const url = new URL(request.url);
+    const page = parseInt(url.searchParams.get("page") || "1");
+    const limit = parseInt(url.searchParams.get("limit") || "20");
+    const search = url.searchParams.get("search") || "";
+    const is_active = url.searchParams.get("is_active");
+    const is_superadmin = url.searchParams.get("is_superadmin");
+
+    let filtered = mockUsers;
+
+    if (search) {
+      filtered = filtered.filter(
+        (u) =>
+          u.username.includes(search) ||
+          u.email.includes(search) ||
+          u.full_name.includes(search)
+      );
+    }
+
+    if (is_active !== null) {
+      filtered = filtered.filter((u) => u.is_active === (is_active === "true"));
+    }
+
+    if (is_superadmin !== null) {
+      filtered = filtered.filter(
+        (u) => u.is_superadmin === (is_superadmin === "true")
+      );
+    }
+
+    const total = filtered.length;
+    const start = (page - 1) * limit;
+    const users = filtered.slice(start, start + limit);
+
+    return HttpResponse.json({
+      users,
+      total,
+      page,
+      limit,
+    });
+  }),
+
+  // Admin Users - Get Detail
+  http.get(`${API_BASE}/api/admin/users/:id`, ({ params }) => {
+    const user = mockUsers.find((u) => u.id === parseInt(params.id as string));
+    if (!user) {
+      return HttpResponse.json({ detail: "User not found" }, { status: 404 });
+    }
+
+    const channels = mockUserChannels
+      .filter((uc) => uc.user_id === user.id)
+      .map((uc) => ({
+        channel_id: uc.channel_id,
+        channel_name: uc.channel_name,
+        role: uc.role,
+      }));
+
+    return HttpResponse.json({
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      full_name: user.full_name,
+      avatar_url: null,
+      is_active: user.is_active,
+      is_superadmin: user.is_superadmin,
+      created_at: user.created_at,
+      updated_at: user.created_at,
+      channels,
+      prompt_count: 0,
+      project_count: mockProjects.filter((p) =>
+        channels.some((c) => c.channel_id === p.channel_id)
+      ).length,
+    });
+  }),
+
+  // Admin Users - Update
+  http.put(`${API_BASE}/api/admin/users/:id`, async ({ params, request }) => {
+    const body = await request.json();
+    const user = mockUsers.find((u) => u.id === parseInt(params.id as string));
+    if (!user) {
+      return HttpResponse.json({ detail: "User not found" }, { status: 404 });
+    }
+
+    // Update user properties
+    if (body.full_name !== undefined) user.full_name = body.full_name;
+    if (body.email !== undefined) user.email = body.email;
+    if (body.is_active !== undefined) user.is_active = body.is_active;
+    if (body.is_superadmin !== undefined)
+      user.is_superadmin = body.is_superadmin;
+
+    return HttpResponse.json({
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      full_name: user.full_name,
+      avatar_url: null,
+      is_active: user.is_active,
+      is_superadmin: user.is_superadmin,
+      updated_at: new Date().toISOString(),
+    });
+  }),
+
+  // Admin Channels - List
+  http.get(`${API_BASE}/api/channels`, () => {
+    return HttpResponse.json({
+      channels: mockChannels,
+      total: mockChannels.length,
+    });
+  }),
+
+  // Admin Channels - Get Detail
+  http.get(`${API_BASE}/api/channels/:id`, ({ params }) => {
+    const channel = mockChannels.find(
+      (c) => c.id === parseInt(params.id as string)
+    );
+    if (!channel) {
+      return HttpResponse.json(
+        { detail: "Channel not found" },
+        { status: 404 }
+      );
+    }
+
+    const projects = mockProjects.filter((p) => p.channel_id === channel.id);
+
+    return HttpResponse.json({
+      ...channel,
+      projects,
+      project_count: projects.length,
+    });
+  }),
+
+  // System Config - Get Defaults
+  http.get(`${API_BASE}/api/config/defaults/channel`, () => {
+    return HttpResponse.json(mockSystemConfig);
+  }),
+
+  // System Config - Update Defaults
+  http.put(
+    `${API_BASE}/api/config/defaults/channel`,
+    async ({ request }) => {
+      const body = await request.json();
+
+      // Merge updates with existing config
+      const updated = {
+        ...mockSystemConfig,
+        ...body.configs,
+      };
+
+      return HttpResponse.json({
+        message: "System configuration updated",
+        configs: updated,
+      });
+    }
+  ),
+
+  // Provider Options - Get
+  http.get(`${API_BASE}/api/config/supported-options`, () => {
+    return HttpResponse.json(mockProviderOptions);
+  }),
+
+  // Provider Options - Update
+  http.put(
+    `${API_BASE}/api/config/supported-options`,
+    async ({ request }) => {
+      const body = await request.json();
+
+      // Merge updates with existing options
+      const updated = {
+        ...mockProviderOptions,
+        ...body,
+      };
+
+      return HttpResponse.json({
+        message: "Provider options updated",
+        options: updated,
+      });
+    }
+  ),
+
+  // Admin - Overview Stats
+  http.get(`${API_BASE}/api/admin/stats`, () => {
+    return HttpResponse.json({
+      total_users: mockUsers.length,
+      active_users: mockUsers.filter((u) => u.is_active).length,
+      total_channels: mockChannels.length,
+      active_channels: mockChannels.filter((c) => c.is_active).length,
+      total_superadmins: mockUsers.filter((u) => u.is_superadmin).length,
+      total_projects: mockProjects.length,
+    });
+  }),
+];
